@@ -14,5 +14,5 @@ FetchContent_MakeAvailable(catch2)
 add_library(prbs INTERFACE)
 target_include_directories(prbs INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
 
-add_executable(prbs_test prbs_test.cpp)
+add_executable(prbs_test prbs_test.cpp prbs_check.cpp)
 target_link_libraries(prbs_test PRIVATE Catch2::Catch2WithMain prbs)
