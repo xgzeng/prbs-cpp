@@ -39,13 +39,24 @@ public:
     return (uint8_t)lsb;
   }
 
-  uint8_t NextByte() {
-    uint8_t result = 0;
-    for (int i = 0; i < 8; ++i) {
-      result <<= 1;
-      result |= NextBit();
+  template <typename OutputType = uint8_t> OutputType Next() {
+    static_assert(std::is_integral<OutputType>::value,
+                  "Next requires an integral OutputType");
+    static_assert(std::is_unsigned<OutputType>::value ||
+                      std::is_same<OutputType, bool>::value,
+                  "Next OutputType must be unsigned or bool");
+
+    if constexpr (std::is_same<OutputType, bool>::value) {
+      return NextBit() != 0u;
+    } else {
+      OutputType result = 0;
+      constexpr int bit_count = sizeof(OutputType) * 8;
+      for (int i = 0; i < bit_count; ++i) {
+        result <<= 1;
+        result |= static_cast<OutputType>(NextBit());
+      }
+      return result;
     }
-    return result;
   }
 
   value_type state() const { return lfsr_; }

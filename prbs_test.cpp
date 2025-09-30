@@ -42,7 +42,42 @@ TEST_CASE("PRBS7 Result") {
   };
 
   for (int i = 0; i < sizeof(bytes); ++i) {
-    REQUIRE(bytes[i] == generator.NextByte());
+    REQUIRE(bytes[i] == generator.Next());
+  }
+}
+
+TEST_CASE("Next supports wider integral types") {
+  PrbsGenerater<PRBS_7> generator16(1);
+  auto double_byte = generator16.Next<uint16_t>();
+
+  PrbsGenerater<PRBS_7> baseline16(1);
+  auto first = baseline16.Next();
+  auto second = baseline16.Next();
+
+  auto expected16 = static_cast<uint16_t>((static_cast<uint16_t>(first) << 8) |
+                                          static_cast<uint16_t>(second));
+
+  REQUIRE(double_byte == expected16);
+
+  PrbsGenerater<PRBS_7> generator32(1);
+  auto quad_byte = generator32.Next<uint32_t>();
+
+  PrbsGenerater<PRBS_7> baseline32(1);
+  uint32_t expected32 = 0;
+  for (int i = 0; i < 4; ++i) {
+    expected32 = (expected32 << 8) |
+                 static_cast<uint32_t>(baseline32.Next());
+  }
+
+  REQUIRE(quad_byte == expected32);
+
+  PrbsGenerater<PRBS_7> generator_bool(1);
+  PrbsGenerater<PRBS_7> baseline_bool(1);
+
+  for (int i = 0; i < 16; ++i) {
+    auto bool_value = generator_bool.Next<bool>();
+    auto bit_value = baseline_bool.NextBit() != 0u;
+    REQUIRE(bool_value == bit_value);
   }
 }
 
