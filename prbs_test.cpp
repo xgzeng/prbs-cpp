@@ -1,7 +1,7 @@
 #include "prbs.hpp"
 
+#include <catch2/benchmark/catch_benchmark.hpp>
 #include <catch2/catch_test_macros.hpp>
-#include <cstdint>
 
 // https://en.wikipedia.org/wiki/Pseudorandom_binary_sequence
 // https://blog.kurttomlinson.com/posts/prbs-pseudo-random-binary-sequence
@@ -65,8 +65,7 @@ TEST_CASE("Next supports wider integral types") {
   PrbsGenerater<PRBS_7> baseline32(1);
   uint32_t expected32 = 0;
   for (int i = 0; i < 4; ++i) {
-    expected32 = (expected32 << 8) |
-                 static_cast<uint32_t>(baseline32.Next());
+    expected32 = (expected32 << 8) | static_cast<uint32_t>(baseline32.Next());
   }
 
   REQUIRE(quad_byte == expected32);
@@ -79,6 +78,17 @@ TEST_CASE("Next supports wider integral types") {
     auto bit_value = baseline_bool.NextBit() != 0u;
     REQUIRE(bool_value == bit_value);
   }
+}
+
+TEST_CASE("PRBS_31 generation benchmark", "[benchmark]") {
+  BENCHMARK_ADVANCED("Generate 1Mbit")(Catch::Benchmark::Chronometer meter) {
+    PrbsGenerater<PRBS_31> generator(1);
+    meter.measure([&] {
+      for (std::size_t i = 0; i < 1'000'000; ++i) {
+        generator.NextBit();
+      }
+    });
+  };
 }
 
 template <typename PRBS> typename PRBS::value_type PrbsPeriod() {
