@@ -39,24 +39,24 @@ public:
     return (uint8_t)lsb;
   }
 
-  template <typename OutputType = uint8_t> OutputType Next() {
-    static_assert(std::is_integral<OutputType>::value,
-                  "Next requires an integral OutputType");
-    static_assert(std::is_unsigned<OutputType>::value ||
-                      std::is_same<OutputType, bool>::value,
-                  "Next OutputType must be unsigned or bool");
-
-    if constexpr (std::is_same<OutputType, bool>::value) {
-      return NextBit() != 0u;
-    } else {
-      OutputType result = 0;
-      constexpr int bit_count = sizeof(OutputType) * 8;
-      for (int i = 0; i < bit_count; ++i) {
-        result <<= 1;
-        result |= static_cast<OutputType>(NextBit());
-      }
-      return result;
+  template <typename OutputType = uint8_t>
+  std::enable_if_t<std::is_integral_v<OutputType> &&
+                       std::is_unsigned_v<OutputType> &&
+                       !std::is_same_v<OutputType, bool>,
+                   OutputType>
+  Next() {
+    OutputType result = 0;
+    constexpr int bit_count = sizeof(OutputType) * 8;
+    for (int i = 0; i < bit_count; ++i) {
+      result <<= 1;
+      result |= static_cast<OutputType>(NextBit());
     }
+    return result;
+  }
+
+  template <typename OutputType>
+  std::enable_if_t<std::is_same<OutputType, bool>::value, bool> Next() {
+    return NextBit() != 0u;
   }
 
   value_type state() const { return lfsr_; }
@@ -143,8 +143,12 @@ using PRBS_31 = PrbsDefinition<31, 28>;
 using PRBS_32 = PrbsDefinition<32, 22, 2, 1>;
 
 // not common long prbs
+// correctness is not assured 
+// x^33 + x^20 + 1
 using PRBS_33 = PrbsDefinition<33, 20>;
+// x^33 + x^13 + 1
 using PRBS_33_1 = PrbsDefinition<33, 13>;
+// x^34 + x^26 + x^2 + x + 1
 using PRBS_34 = PrbsDefinition<34, 27, 2, 1>;
 // x^63 + x + 1
 using PRBS_63 = PrbsDefinition<63, 1>;
